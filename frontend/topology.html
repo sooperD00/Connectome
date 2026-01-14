@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connectome - Topology</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <style>
+        :root {
+            --bg: #1a1a1a;
+            --surface: #2a2a2a;
+            --text: #e0e0e0;
+            --text-dim: #888;
+            --pink: #ff6b9d;
+            --green: #4ade80;
+            --neutral: #888;
+            --outline: #555;
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        
+        .container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--surface);
+        }
+        
+        header h1 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        
+        header nav {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        header a {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+        
+        header a:hover {
+            color: var(--text);
+        }
+        
+        header a.active {
+            color: var(--green);
+        }
+        
+        #graph {
+            flex: 1;
+            width: 100%;
+        }
+        
+        /* Tooltip */
+        .tooltip {
+            position: absolute;
+            background: var(--surface);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            max-width: 250px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        
+        .tooltip.visible {
+            opacity: 1;
+        }
+        
+        .tooltip h4 {
+            margin: 0 0 0.5rem 0;
+            font-size: 0.95rem;
+        }
+        
+        .tooltip .stats {
+            color: var(--text-dim);
+            font-size: 0.8rem;
+        }
+        
+        .tooltip .adjacent-note {
+            color: var(--outline);
+            font-style: italic;
+            margin-top: 0.5rem;
+        }
+        
+        /* Legend */
+        .legend {
+            position: absolute;
+            bottom: 1rem;
+            left: 1rem;
+            background: var(--surface);
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .legend-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .legend-circle {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .legend-circle.pink { background: var(--pink); }
+        .legend-circle.green { background: var(--green); }
+        .legend-circle.neutral { background: var(--neutral); }
+        .legend-circle.outline { 
+            background: transparent;
+            border: 2px dashed var(--outline);
+        }
+        
+        /* Empty state */
+        .empty-state {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: var(--text-dim);
+        }
+        
+        .empty-state h2 {
+            margin: 0 0 0.5rem 0;
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Connectome</h1>
+            <nav>
+                <a href="/">Chat</a>
+                <a href="/topology.html" class="active">Topology</a>
+            </nav>
+        </header>
+        <svg id="graph"></svg>
+    </div>
+    
+    <div class="tooltip" id="tooltip"></div>
+    
+    <div class="legend">
+        <div class="legend-item">
+            <div class="legend-circle green"></div>
+            <span>Curious (want more)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-circle pink"></div>
+            <span>Confused (need clarity)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-circle neutral"></div>
+            <span>Explored</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-circle outline"></div>
+            <span>Adjacent (not yet visited)</span>
+        </div>
+    </div>
+    
+    <div class="empty-state" id="empty-state" style="display: none;">
+        <h2>No topology yet</h2>
+        <p>Start a conversation to build your map.</p>
+        <p><a href="/" style="color: var(--green);">Go to Chat →</a></p>
+    </div>
+
+    <script>
+        const svg = d3.select("#graph");
+        const tooltip = document.getElementById("tooltip");
+        const emptyState = document.getElementById("empty-state");
+        
+        const colors = {
+            pink: "#ff6b9d",
+            green: "#4ade80",
+            neutral: "#888",
+            outline: "#555",
+            edge: "#444"
+        };
+        
+        let width, height;
+        let simulation;
+        
+        function updateDimensions() {
+            const rect = svg.node().getBoundingClientRect();
+            width = rect.width;
+            height = rect.height;
+        }
+        
+        async function loadTopology() {
+            try {
+                const response = await fetch("/topology");
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                console.error("Failed to load topology:", error);
+                return { nodes: [], edges: [] };
+            }
+        }
+        
+        function renderGraph(data) {
+            svg.selectAll("*").remove();
+            
+            if (data.nodes.length === 0) {
+                emptyState.style.display = "block";
+                return;
+            }
+            
+            emptyState.style.display = "none";
+            updateDimensions();
+            
+            // Create container group for zoom/pan
+            const g = svg.append("g");
+            
+            // Set up zoom behavior
+            const zoom = d3.zoom()
+                .scaleExtent([0.2, 4])
+                .on("zoom", (event) => {
+                    g.attr("transform", event.transform);
+                });
+            
+            svg.call(zoom);
+            
+            // Build node map for edge references
+            const nodeMap = new Map(data.nodes.map(n => [n.id, n]));
+            
+            // Filter edges to only those with valid nodes
+            const validEdges = data.edges.filter(e => 
+                nodeMap.has(e.source) && nodeMap.has(e.target)
+            );
+            
+            // Create force simulation
+            simulation = d3.forceSimulation(data.nodes)
+                .force("link", d3.forceLink(validEdges)
+                    .id(d => d.id)
+                    .distance(100))
+                .force("charge", d3.forceManyBody().strength(-200))
+                .force("center", d3.forceCenter(width / 2, height / 2))
+                .force("collision", d3.forceCollide().radius(d => d.radius + 10));
+            
+            // Draw edges
+            const edges = g.append("g")
+                .attr("class", "edges")
+                .selectAll("line")
+                .data(validEdges)
+                .enter()
+                .append("line")
+                .attr("stroke", colors.edge)
+                .attr("stroke-width", d => Math.min(3, d.weight || 1))
+                .attr("stroke-opacity", 0.6);
+            
+            // Draw nodes
+            const nodes = g.append("g")
+                .attr("class", "nodes")
+                .selectAll("circle")
+                .data(data.nodes)
+                .enter()
+                .append("circle")
+                .attr("r", d => d.radius)
+                .attr("fill", d => {
+                    if (d.color === "outline") return "transparent";
+                    return colors[d.color] || colors.neutral;
+                })
+                .attr("stroke", d => {
+                    if (d.color === "outline") return colors.outline;
+                    return "none";
+                })
+                .attr("stroke-width", d => d.color === "outline" ? 2 : 0)
+                .attr("stroke-dasharray", d => d.color === "outline" ? "4,4" : "none")
+                .attr("opacity", d => d.opacity)
+                .style("cursor", "pointer")
+                .call(d3.drag()
+                    .on("start", dragStarted)
+                    .on("drag", dragged)
+                    .on("end", dragEnded));
+            
+            // Draw labels
+            const labels = g.append("g")
+                .attr("class", "labels")
+                .selectAll("text")
+                .data(data.nodes)
+                .enter()
+                .append("text")
+                .text(d => d.label)
+                .attr("font-size", d => Math.max(10, d.radius / 2))
+                .attr("fill", d => d.color === "outline" ? colors.outline : colors.neutral)
+                .attr("opacity", d => Math.min(1, d.opacity + 0.3))
+                .attr("text-anchor", "middle")
+                .attr("dy", d => d.radius + 14)
+                .style("pointer-events", "none");
+            
+            // Tooltip events
+            nodes
+                .on("mouseenter", (event, d) => {
+                    let html = `<h4>${d.label}</h4>`;
+                    
+                    if (d.isAdjacent) {
+                        html += `<div class="adjacent-note">Not yet explored — click to add to your next query</div>`;
+                    } else {
+                        html += `<div class="stats">`;
+                        html += `Visits: ${d.visitCount}<br>`;
+                        if (d.curiosityScore > 0) html += `Curiosity: ${d.curiosityScore}<br>`;
+                        if (d.confusionScore > 0) html += `Confusion: ${d.confusionScore}`;
+                        html += `</div>`;
+                    }
+                    
+                    tooltip.innerHTML = html;
+                    tooltip.classList.add("visible");
+                    
+                    const x = event.pageX + 15;
+                    const y = event.pageY + 15;
+                    tooltip.style.left = x + "px";
+                    tooltip.style.top = y + "px";
+                })
+                .on("mousemove", (event) => {
+                    tooltip.style.left = (event.pageX + 15) + "px";
+                    tooltip.style.top = (event.pageY + 15) + "px";
+                })
+                .on("mouseleave", () => {
+                    tooltip.classList.remove("visible");
+                });
+            
+            // Update positions on tick
+            simulation.on("tick", () => {
+                edges
+                    .attr("x1", d => d.source.x)
+                    .attr("y1", d => d.source.y)
+                    .attr("x2", d => d.target.x)
+                    .attr("y2", d => d.target.y);
+                
+                nodes
+                    .attr("cx", d => d.x)
+                    .attr("cy", d => d.y);
+                
+                labels
+                    .attr("x", d => d.x)
+                    .attr("y", d => d.y);
+            });
+        }
+        
+        function dragStarted(event, d) {
+            if (!event.active) simulation.alphaTarget(0.3).restart();
+            d.fx = d.x;
+            d.fy = d.y;
+        }
+        
+        function dragged(event, d) {
+            d.fx = event.x;
+            d.fy = event.y;
+        }
+        
+        function dragEnded(event, d) {
+            if (!event.active) simulation.alphaTarget(0);
+            d.fx = null;
+            d.fy = null;
+        }
+        
+        // Initial load
+        loadTopology().then(renderGraph);
+        
+        // Refresh on window resize
+        window.addEventListener("resize", () => {
+            loadTopology().then(renderGraph);
+        });
+        
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            loadTopology().then(renderGraph);
+        }, 30000);
+    </script>
+</body>
+</html>

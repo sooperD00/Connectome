@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connectome</title>
+    <style>
+        :root {
+            --bg: #1a1a1a;
+            --surface: #2a2a2a;
+            --text: #e0e0e0;
+            --text-dim: #888;
+            --pink: #ff6b9d;
+            --pink-bg: rgba(255, 107, 157, 0.2);
+            --green: #4ade80;
+            --green-bg: rgba(74, 222, 128, 0.2);
+            --border: #444;
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        header {
+            margin-bottom: 2rem;
+        }
+        
+        header h1 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        header p {
+            margin: 0;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+        
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+        }
+        
+        .message {
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            border-radius: 8px;
+        }
+        
+        .message.user {
+            background: var(--surface);
+            border-left: 3px solid var(--green);
+        }
+        
+        .message.assistant {
+            background: transparent;
+            border-left: 3px solid var(--text-dim);
+        }
+        
+        .message-role {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+        
+        .message-content {
+            line-height: 1.6;
+        }
+        
+        /* Annotatable text in assistant messages */
+        .message.assistant .message-content {
+            cursor: text;
+        }
+        
+        .annotation-highlight {
+            padding: 0.1em 0.2em;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        
+        .annotation-highlight.pink {
+            background: var(--pink-bg);
+            border-bottom: 2px solid var(--pink);
+        }
+        
+        .annotation-highlight.green {
+            background: var(--green-bg);
+            border-bottom: 2px solid var(--green);
+        }
+        
+        /* Annotation modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-overlay.active {
+            display: flex;
+        }
+        
+        .modal {
+            background: var(--surface);
+            padding: 1.5rem;
+            border-radius: 12px;
+            max-width: 320px;
+            width: 90%;
+        }
+        
+        .modal h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1rem;
+        }
+        
+        .modal .selected-text {
+            background: var(--bg);
+            padding: 0.5rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-style: italic;
+            color: var(--text-dim);
+            max-height: 60px;
+            overflow: hidden;
+        }
+        
+        .color-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .color-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        
+        .color-btn:hover {
+            border-color: var(--text-dim);
+        }
+        
+        .color-btn.pink.selected {
+            border-color: var(--pink);
+            background: var(--pink-bg);
+        }
+        
+        .color-btn.green.selected {
+            border-color: var(--green);
+            background: var(--green-bg);
+        }
+        
+        .level-slider {
+            margin-bottom: 1rem;
+        }
+        
+        .level-slider label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            margin-bottom: 0.5rem;
+        }
+        
+        .level-slider input {
+            width: 100%;
+        }
+        
+        .level-display {
+            text-align: center;
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .modal-actions button {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .btn-cancel {
+            background: var(--bg);
+            color: var(--text);
+        }
+        
+        .btn-save {
+            background: var(--green);
+            color: var(--bg);
+            font-weight: 600;
+        }
+        
+        /* Pending annotations display */
+        .annotations-pending {
+            background: var(--surface);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+        }
+        
+        .annotations-pending h4 {
+            margin: 0 0 0.5rem 0;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .annotation-tag {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            margin: 0.25rem 0.25rem 0.25rem 0;
+            font-size: 0.8rem;
+        }
+        
+        .annotation-tag.pink {
+            background: var(--pink-bg);
+            color: var(--pink);
+        }
+        
+        .annotation-tag.green {
+            background: var(--green-bg);
+            color: var(--green);
+        }
+        
+        .annotation-tag .remove {
+            margin-left: 0.5rem;
+            cursor: pointer;
+            opacity: 0.7;
+        }
+        
+        .annotation-tag .remove:hover {
+            opacity: 1;
+        }
+        
+        /* Input area */
+        .input-area {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .input-area textarea {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 1rem;
+            resize: none;
+            min-height: 60px;
+        }
+        
+        .input-area textarea:focus {
+            outline: none;
+            border-color: var(--green);
+        }
+        
+        .input-area button {
+            padding: 0.75rem 1.5rem;
+            background: var(--green);
+            color: var(--bg);
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            align-self: flex-end;
+        }
+        
+        .input-area button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* Loading state */
+        .loading {
+            color: var(--text-dim);
+            font-style: italic;
+        }
+        
+        /* Instructions */
+        .instructions {
+            background: var(--surface);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            color: var(--text-dim);
+        }
+        
+        .instructions strong {
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Connectome</h1>
+            <nav style="display: flex; gap: 1rem;">
+                <a href="/" style="color: var(--green); text-decoration: none; font-size: 0.9rem;">Chat</a>
+                <a href="/topology.html" style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">Topology</a>
+            </nav>
+            <p>Curiosity infrastructure — highlight to annotate, then respond</p>
+        </header>
+        
+        <div class="instructions">
+            <strong>How it works:</strong> Select any text in Claude's responses to mark it 
+            <span style="color: var(--pink)">pink</span> (I don't understand) or 
+            <span style="color: var(--green)">green</span> (I want to learn more). 
+            Your annotations shape the next response.
+        </div>
+        
+        <div class="chat-container" id="chat"></div>
+        
+        <div class="annotations-pending" id="annotations-pending" style="display: none;">
+            <h4>Pending annotations</h4>
+            <div id="annotation-tags"></div>
+        </div>
+        
+        <div class="input-area">
+            <textarea 
+                id="input" 
+                placeholder="What are you curious about?"
+                rows="2"
+            ></textarea>
+            <button id="send" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+    
+    <!-- Annotation Modal -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <h3>Mark this text</h3>
+            <div class="selected-text" id="modal-text"></div>
+            
+            <div class="color-buttons">
+                <button class="color-btn pink" onclick="selectColor('pink')">
+                    ❓ Confused
+                </button>
+                <button class="color-btn green" onclick="selectColor('green')">
+                    🌱 Curious
+                </button>
+            </div>
+            
+            <div class="level-slider">
+                <label>Intensity</label>
+                <input type="range" id="level" min="1" max="5" value="3">
+                <div class="level-display"><span id="level-value">3</span> / 5</div>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+                <button class="btn-save" onclick="saveAnnotation()">Save</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // State
+        let history = [];
+        let pendingAnnotations = [];
+        let currentSelection = '';
+        let currentColor = null;
+        
+        const API_URL = '/chat';
+        
+        // Elements
+        const chat = document.getElementById('chat');
+        const input = document.getElementById('input');
+        const sendBtn = document.getElementById('send');
+        const modal = document.getElementById('modal');
+        const modalText = document.getElementById('modal-text');
+        const levelSlider = document.getElementById('level');
+        const levelValue = document.getElementById('level-value');
+        const annotationsPending = document.getElementById('annotations-pending');
+        const annotationTags = document.getElementById('annotation-tags');
+        
+        // Level slider display
+        levelSlider.addEventListener('input', () => {
+            levelValue.textContent = levelSlider.value;
+        });
+        
+        // Enter to send (shift+enter for newline)
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        
+        // Text selection handler
+        document.addEventListener('mouseup', (e) => {
+            // Only handle selections in assistant messages
+            const assistantMsg = e.target.closest('.message.assistant .message-content');
+            if (!assistantMsg) return;
+            
+            const selection = window.getSelection();
+            const text = selection.toString().trim();
+            
+            if (text.length > 2 && text.length < 200) {
+                currentSelection = text;
+                showModal(text);
+            }
+        });
+        
+        function showModal(text) {
+            modalText.textContent = text.length > 80 ? text.slice(0, 80) + '...' : text;
+            currentColor = null;
+            document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('selected'));
+            levelSlider.value = 3;
+            levelValue.textContent = '3';
+            modal.classList.add('active');
+        }
+        
+        function closeModal() {
+            modal.classList.remove('active');
+            currentSelection = '';
+            window.getSelection().removeAllRanges();
+        }
+        
+        function selectColor(color) {
+            currentColor = color;
+            document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('selected'));
+            document.querySelector(`.color-btn.${color}`).classList.add('selected');
+        }
+        
+        function saveAnnotation() {
+            if (!currentColor || !currentSelection) return;
+            
+            pendingAnnotations.push({
+                phrase: currentSelection,
+                color: currentColor,
+                level: parseInt(levelSlider.value)
+            });
+            
+            updateAnnotationDisplay();
+            closeModal();
+        }
+        
+        function removeAnnotation(index) {
+            pendingAnnotations.splice(index, 1);
+            updateAnnotationDisplay();
+        }
+        
+        function updateAnnotationDisplay() {
+            if (pendingAnnotations.length === 0) {
+                annotationsPending.style.display = 'none';
+                return;
+            }
+            
+            annotationsPending.style.display = 'block';
+            annotationTags.innerHTML = pendingAnnotations.map((a, i) => {
+                const icon = a.color === 'pink' ? '❓' : '🌱';
+                const shortPhrase = a.phrase.length > 30 ? a.phrase.slice(0, 30) + '...' : a.phrase;
+                return `<span class="annotation-tag ${a.color}">
+                    ${icon} "${shortPhrase}" (${a.level})
+                    <span class="remove" onclick="removeAnnotation(${i})">×</span>
+                </span>`;
+            }).join('');
+        }
+        
+        function addMessage(role, content) {
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+            div.innerHTML = `
+                <div class="message-role">${role}</div>
+                <div class="message-content">${escapeHtml(content)}</div>
+            `;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        async function sendMessage() {
+            const message = input.value.trim();
+            if (!message) return;
+            
+            // Add user message to chat
+            addMessage('user', message);
+            history.push({ role: 'user', content: message });
+            
+            // Clear input
+            input.value = '';
+            sendBtn.disabled = true;
+            
+            // Show loading
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message assistant loading';
+            loadingDiv.innerHTML = '<div class="message-content">Thinking...</div>';
+            chat.appendChild(loadingDiv);
+            chat.scrollTop = chat.scrollHeight;
+            
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message,
+                        annotations: pendingAnnotations,
+                        history: history.slice(0, -1) // Don't include the message we just added
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // Remove loading
+                loadingDiv.remove();
+                
+                // Add assistant message
+                addMessage('assistant', data.response);
+                history.push({ role: 'assistant', content: data.response });
+                
+                // Clear pending annotations
+                pendingAnnotations = [];
+                updateAnnotationDisplay();
+                
+            } catch (error) {
+                loadingDiv.remove();
+                addMessage('assistant', `Error: ${error.message}. Is the backend running?`);
+            }
+            
+            sendBtn.disabled = false;
+            input.focus();
+        }
+    </script>
+</body>
+</html>

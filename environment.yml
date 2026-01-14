@@ -1,0 +1,13 @@
+name: connectome
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+    - fastapi
+    - uvicorn[standard]
+    - anthropic
+    - python-dotenv
+    - pydantic

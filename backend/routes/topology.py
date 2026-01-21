@@ -206,17 +206,25 @@ async def get_profile_topology(access_key: str):
             select(Edge).where(Edge.session_id.in_(session_ids))
         ).all()
         
-        # For now, just return edges with node IDs
-        # Frontend will need to map these to aggregated node labels
-        edges_out = [
-            {
-                "source": e.source_node_id,
-                "target": e.target_node_id,
-                "relation": e.relation,
-                "weight": e.weight,
-            }
-            for e in all_edges
-        ]
+        # Build node ID to label mapping for edge translation
+        node_id_to_label = {n.id: n.label_normalized for n in all_nodes}
+        
+        # Translate edge IDs to labels (matching the aggregated node IDs)
+        seen_edges = set()
+        edges_out = []
+        for e in all_edges:
+            source_label = node_id_to_label.get(e.source_node_id)
+            target_label = node_id_to_label.get(e.target_node_id)
+            if source_label and target_label:
+                edge_key = (source_label, target_label)
+                if edge_key not in seen_edges:
+                    seen_edges.add(edge_key)
+                    edges_out.append({
+                        "source": source_label,
+                        "target": target_label,
+                        "relation": e.relation,
+                        "weight": e.weight,
+                    })
         
         return {"nodes": nodes_out, "edges": edges_out}
 
@@ -301,15 +309,25 @@ async def get_commons_topology():
             select(Edge).where(Edge.session_id.in_(session_ids))
         ).all()
         
-        edges_out = [
-            {
-                "source": e.source_node_id,
-                "target": e.target_node_id,
-                "relation": e.relation,
-                "weight": e.weight,
-            }
-            for e in all_edges
-        ]
+        # Build node ID to label mapping for edge translation
+        node_id_to_label = {n.id: n.label_normalized for n in all_nodes}
+        
+        # Translate edge IDs to labels (matching the aggregated node IDs)
+        seen_edges = set()
+        edges_out = []
+        for e in all_edges:
+            source_label = node_id_to_label.get(e.source_node_id)
+            target_label = node_id_to_label.get(e.target_node_id)
+            if source_label and target_label:
+                edge_key = (source_label, target_label)
+                if edge_key not in seen_edges:
+                    seen_edges.add(edge_key)
+                    edges_out.append({
+                        "source": source_label,
+                        "target": target_label,
+                        "relation": e.relation,
+                        "weight": e.weight,
+                    })
         
         return {"nodes": nodes_out, "edges": edges_out}
 

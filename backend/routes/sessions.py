@@ -1,3 +1,5 @@
+import json
+
 """
 Session management endpoints.
 
@@ -42,10 +44,14 @@ async def create_session(request: SessionCreate):
         while db.exec(select(Session).where(Session.access_key == access_key)).first():
             access_key = generate_access_key()
         
+        # Serialize history to JSON (save the whole chat)
+        history_json = json.dumps([{"role": m.role, "content": m.content} for m in request.history])
+
         # Create session
         session = Session(
-            access_key=access_key,
+            access_key=access_key,  # excited-purple-lemur
             seed_topic=request.seed_topic,
+            history_json=history_json,  # whole chat
             visibility=request.visibility,
             created_at=now,
             updated_at=now,
@@ -169,6 +175,14 @@ async def get_session_by_key(access_key: str):
         nodes = db.exec(select(Node).where(Node.session_id == session.id)).all()
         edges = db.exec(select(Edge).where(Edge.session_id == session.id)).all()
         
+        # Parse history
+        history = []
+        if session.history_json:
+            try:
+                history = json.loads(session.history_json)
+            except json.JSONDecodeError:
+                pass
+
         return {
             "id": session.id,
             "access_key": session.access_key,
@@ -176,6 +190,7 @@ async def get_session_by_key(access_key: str):
             "visibility": session.visibility,
             "created_at": session.created_at,
             "updated_at": session.updated_at,
+            "history": history,
             "topology": {
                 "nodes": [
                     {

@@ -84,4 +84,6 @@ async def chat(request: ChatRequest):
         return ChatResponse(response=clean_response, topology=topology)
     
     except Exception as e:
+        import traceback
+        traceback.print_exc()  # This will print to terminal
         raise HTTPException(status_code=500, detail=str(e))

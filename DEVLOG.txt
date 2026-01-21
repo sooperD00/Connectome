@@ -32,6 +32,44 @@ Free tier gives you $5/month of usage. Plenty for demos.
 
 # Go break it
 
+## Connectome Next Session Checklist 1/21/2026?
+
+### Quick fixes (< 15 min each)
+- [ ] Change "Pending annotations" → "Annotations"
+- [ ] Allow send with only annotations (no text required)
+- [ ] Remove auto-refresh from topology.html (or make it optional)
+- [ ] CSS → separate `styles.css` file
+
+### Medium features (30-60 min)
+- [ ] Timer prompt: "Save your session?" after 5 min of activity
+- [ ] Session topology preview on chat page (toggle-able)
+- [ ] Pin topic UI (backend exists, needs button on topology nodes)
+- [ ] Delete node UI (backend exists, needs button on topology nodes)
+
+### Bigger features (1+ hour)
+- [ ] Per-turn annotation boxes (attached to each message)
+- [ ] Sticky notes skin/pinboard
+- [ ] Prompt tuning for open-world vs closed-world seeds
+- [ ] Profile management UI (group sessions, claim with account)
+
+### Someday/maybe
+- [ ] Sound design (Myst/Zork lever clicks)
+- [ ] Hop distance slider for adjacent topics
+- [ ] Comparison to education standards
+- [ ] Image upload as seed ("look mom" feature)
+
+
+# Local Storage and restoring state 1/20/2026
+1. localStorage layer (accumulate history + topology)
+- [ ] new index.html
+	- [ ] extract css?
+	- [ ] // Merge edges (simple append, could dedupe later) - dedupe later!
+	- [ ] careful of naming bc waht about local db for montessori/homeschool
+- [x] update get_session_by_key to return history from the BE
+2. Save modal (visibility picker → POST /sessions → show key)
+3. Load flow (URL param or input → GET /sessions/{key} → restore state)
+4. Wire it all together
+
 # Restructure for Complexity 1/17/2026
 backend/
 ├── main.py          # Just app setup + mount routes

@@ -4,6 +4,8 @@ Connectome - Curiosity infrastructure.
 A dialogic learning facilitator with annotation feedback loop.
 Run with: uvicorn main:app --reload
 """
+from dotenv import load_dotenv
+load_dotenv()
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware

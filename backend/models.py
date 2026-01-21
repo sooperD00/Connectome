@@ -87,6 +87,7 @@ class Session(SQLModel, table=True):
     access_key: str = Field(unique=True, index=True)  # "purple-dragon-sky"
     profile_id: Optional[int] = Field(default=None, foreign_key="profile.id")
     seed_topic: Optional[str] = None  # What started this session
+    history_json: Optional[str] = None  # JSON-serialized conversation history
     visibility: Visibility = Field(default=Visibility.commons)
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)

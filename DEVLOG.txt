@@ -1,0 +1,456 @@
+https://github.com/sooperD00/Connectome
+C:\Users\Barac0da\source\repos\Connectome
+
+# Deploy 1/??/2026
+**Permanent (lives on its own):**
+Railway is probably easiest:
+- [ ] Push Connectome to GitHub (you have this)
+- [ ] Railway dashboard → "New Project" → "Deploy from GitHub"
+- [ ] Select your Connectome repo
+- [ ] Railway will ask about build settings. Add:
+	- [ ] Build command: `pip install -r requirements.txt`
+	- [ ] Start command: `cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT`
+- [ ] Go to Variables tab → add `ANTHROPIC_API_KEY`
+- [ ] Deploy
+
+Railway gives you a URL like connectome-production.up.railway.app
+Free tier gives you $5/month of usage. Plenty for demos.
+
+⚠️ Cost warning: Your API key is in the deployed app. If your brother (or anyone) hammers it, you pay for the Claude calls. For showing family: fine. For sharing publicly: add rate limiting or auth first.
+
+
+# start it up, furball
+- [ ] source venv/Scripts/activate # activate env
+- [ ] (venv) cd backend  # the backend serves the frontend
+- [ ] (venv) uvicorn main:app --reload
+- [ ] http://localhost:8000        # chat
+- [ ] http://localhost:8000/topology.html  # graph
+- [ ] http://localhost:8000/health.html  # observability stub
+- [ ] http://localhost:8000/docs.html  # Swagger UI (Open API spec)
+- [ ] http://localhost:8000/redoc.html  # ReDoc UI (Open API spec)
+- [ ] http://localhost:8000/???.html  # somethin'
+
+# Go break it
+
+# Restructure for Complexity 1/17/2026
+backend/
+├── main.py          # Just app setup + mount routes
+├── routes/
+│   ├── __init__.py
+│   ├── chat.py      # /chat endpoint
+│   └── topology.py  # /topology, /topology DELETE
+├── db.py            # get_db(), init_db(), update_topology_graph()
+├── models.py        # Pydantic: Annotation, Message, ChatRequest, ChatResponse
+├── prompts.py       # SYSTEM_PROMPT (it's 50+ lines, deserves its own file)
+└── parsing.py       # parse_topology_from_response, normalize_label
+
+- [x] split up main.py - extract the pieces into propper architechture until it's a stub
+- [x] models.py - The Data Contracts. DTO = data transfer objects (C# public record)
+	- FastAPI inherits (depends on) Pydantic
+	- yah we restructured this big time
+	- [x] (venv) pip install sqlmodel
+	- [x] update requirements.txt & environment.yml
+- [x] db.py
+	- use `coolname` library (adjective-adjective-noun generation "educated-purple-lemur")
+		- ~4,500 words, curated to avoid awkward/offensive combinations
+		- Millions of combinations
+	- [x] (venv) pip install coolname
+	- [x] update requirements.txt & environment.yml
+	- test
+	- [x] (env) cd backend
+	- [x] (env) python -c "from db import init_db, generate_access_key; init_db(); print(generate_access_key())"
+	- [x] Should print something like "velvet-marsh-dawn"
+		- yah, I got "amazing-silent-grebe", took a hot min (5-10sec?)
+	- [x] and create a fresh connectome.db with all your tables
+	- [x] If you want to keep your old data, rename the existing connectome.db first — the new schema is different. I did, and i put it in .gitignore. 
+
+# 1/17/2026 Synthesis and Code Review
+- [ ] FE: the map is not the reward
+- [ ] Right and Left click for greed/pink highlight
+- [ ] Keep the popup and add option text note to add, and an icon "button" for "find me pictures"
+	(checkbox but a bit fancier that looks like a button that stays in when pressed vs out) 
+- [ ] slider bar for structured <---> unstructured text output from claude
+	(paragraph blobs vs headers, bold, whitespace, lists, etc)
+- [ ] Chat on the left, topology map + skins on the right
+- [ ] session topology map as "base layer" in the main window
+- [ ] combined topology map in the "topology" separate link
+	- Why no images/links in Connectome:
+		The app is calling the bare Claude API—just the /messages endpoint with a system prompt. No tools attached. The Claude you're talking to right now has web search, file reading, etc. Those are tools Anthropic added to this interface.
+		To add that to Connectome:
+		- [ ] Enable web_search tool in the API call
+		- [ ] Handle the tool-use response pattern
+		- [ ] Render images/links in the frontend
+- [ ] that "save" feature that crawford asked for
+- [ ] a "prune" feature that you can do in multiple places (ya know, I side track a lot)
+	- either topopology map, the boxes that persisted the [x topics], the sticky notes? need 2 delete icons on that so you don't have to ask every time "delete permanently" or just "remove sticky from the view for the pinboard"
+- [ ] click a node and start a new session with that as the seed
+- [ ] save the whole session as compressed text? into the database in 1 col (ask for best format)
+- [ ] profile0001 so I can split the session groups
+- [ ] doc reading skin \[Read\]
+- [ ] pinboard skin - notes
+	pin the "highlight text" as a sticky note title with "comments/questions/details" as smaller text on the pin board
+- [ ] ttrpg skin, with yellow/blue for historical and ahistorical when playing/creating historical fiction characters and worlds. Maybe the user highlights something and asks claude (popup button: "real or fake"? and it comes back with the color
+- [ ] wordpress skin for Write
+- [ ] pink/green need to persist in the chat text
+- [ ] annotation phrases box needs to persist in between each dialogue turn
+- [ ] Close the skin → map animates the new nodes appearing; pinboard is default, unless user chooses a new one
+- [ ] Make skin: Hands-on, terse, step-by-step, real-world (Cheese & Yogurt)
+- [ ] be able to take a "look mom" (look what I made, look waht I found) type pic upload as the seed, like a toy semaphore
+- [ ] comparison to different kinds of education standards, not to be prescriptive, just because sometimes standards and benchmarks are reasonable tools for identifying gaps and creating common pools of knowledge/reference framing in society
+- [ ] Sound design: Myst/Zork aesthetic
+      - Freesound.org for CC mechanical sounds
+      - ZapSplat for puzzle/lever sounds
+      - Clunk on save, soft whir on topology animation
+      - NO achievement sounds, NO dings for "progress"
+
+- [ ] BE: I haven't used most of the packages in the header
+- [ ] I've never used a class in python, only C#
+- [ ] I did not know you could... strongly type something in python?
+	`def normalize_label(label: str)`
+	Yes, label: str and -> str are Python type hints
+	Optional at runtime (Python ignores them)
+	but Pydantic enforces them for the BaseModel classes 
+		C# DTOs (Data Transfer Object) / record types 
+		= Data containers with automatic validation
+	Python's way of getting closer to C#'s type safety without going full TypeScript
+- [ ] I see that you make a SQLite database with a couple tables that ostensibly is best practices for defining topology nodes edges and relationships in a graph
+- [ ] You are using the conn.stuff that I do know about
+- [ ] Looks like schema definition that I can grok
+- [ ] Then it looks like you are "loading" anthropic and defining the...pieces? Containers? For the messages, the json for the annotations, and the instructions in the prompt are clear
+- [ ] I think we might want to add something later when we add the "read" stuff for when the user *wants* you to explore outside articles, and they can read them too in the "skin" area, but that's for later (sometimes you say I don't know when you are a powerful lookup tool)
+- [ ] I see you processing the user inputs into nodes etc
+- [ ] I see you processing the pieces of the user and the LLM response that go into the database and putting it in
+- [ ] I'm not sure i would have thought about this step using `for` loops
+	You're right to side-eye them
+	🎯 In production with volume, you'd batch insert
+- [ ] I'm also not sure what defensive coding is there, if any
+	- [ ] if the LLM response is not actually locked in to send the data you're asking for based on your "MUST" statement in the prompt. This is maybe sloppy API handoff?
+		🎯 This is a real weakness. The parse_topology_from_response has a try/except, so bad JSON won't crash. But if Claude just... doesn't send topology? We silently proceed with None. No retry, no logging, no alert. For production:
+		- [ ] Log when topology is missing
+		- [ ] Maybe retry once with a nudge
+		- [ ] Track success rate over time
+	- [ ] It looks like you built in an observability stub at / health.  That is really nice
+	- [ ] At /topology you have done SELECT * and I'm not sure how this code will handle a lot of data, and if the packages implement navigation for us... because obs you have to limit the view to a human or to a finite number of pixels etc etc when it's large
+		🎯 Another real catch. This will choke on thousands of nodes. Fixes for later:
+		- [ ] Pagination / viewport-based loading
+		- [ ] Cluster nodes at zoom-out levels
+		- [ ] Time-window filtering ("just show last 30 days")
+		- [ ] Cap node count, prioritize by recency/weight
+
+
+# 1/13/2026 Init
+Open
+- [x] File → Open Folder → navigate to connectome/
+- [x] ctrl+j # check bash
+Env & Requirements # no version pins to start - let pip do it
+- [x] python -m venv venv # create env
+- [x] source venv/Scripts/activate # activate env
+- [x] (venv) pip install -r requirements.txt # Conda's superpower is managing non-Python dependencies (C libraries, CUDA, etc.)—you don't need that here.
+- [x] (venv) pip list
+- [-] (venv) pip freeze > requirements.txt # requirements.txt (pip) AND environment.yml (conda-can do extra-python dependencies) is common pattern, but not needed here. Actually I will do this manually but check out pip-tools below
+- [x] (venv) pip freeze | grep -iE "^(fastapi|uvicorn|anthropic|python-dotenv|pydantic)=="
+Anthropic API key
+- [x] (venv) cp .env.example .env
+- [x] (venv) cat .env
+- [x] (venv) console.anthropic.com > pay $5 > get API key
+- [x] (venv) grep -E "\.env|DEVLOG" .gitignore  ## MAKE SURE THESE ARE THERE!!!
+- [-] (venv) echo "ANTHROPIC_API_KEY=sk-ant-api03-xxxYOURKEYxxx" > .env # you did the paste in another file bc you are paranoid
+- [x] (venv) cat .env  # verify it took
+Run the backend
+- [x] (venv) cd backend
+- [x] (venv) uvicorn main:app --reload
+Verify in Browser
+- [x] http://localhost:8000        # chat
+- [x] http://localhost:8000/topology.html  # graph
+holy fuck it works
+
+# The pin board skin: 🎯
+This is better than I had. The flow:
+Chat (left) → Pin board (right, during) → Topology (right, after)
+LayerWhenWhatPin boardDuring conversationSticky notes accumulate: highlight = title, your comment = bodyTopologyAfter / reflectionNodes + edges, the map
+
+>Pin board is note-taking. Topology is pattern-seeing. Different cognitive modes. Both real.
+
+
+# Common Core 1/17/2026
+
+This is the legibility move that isn't Moloch.
+The diff works both ways:
+Your topology vs. StandardRevealsWhat you covered"You've hit 80% of 8th grade physical science"What you're missing"Gap: you haven't touched waves/sound"What you learned that isn't in the standard"You know fermentation, cryptography, semaphore history—none of this is measured"
+
+Standards as importable overlays:
+ anti-coercive legibility.
+Common Core
+State standards
+AP curricula
+Trade certifications
+Self-defined goals ("I want to understand X by spring")
+
+# ASCII 1/17/2026
+
+┌─────────────────────┬─────────────────────┐
+│                     │                     │
+│       CLAUDE        │      TOPOLOGY       │  ← home state
+│       (chat)        │       (map)         │
+│                     │                     │
+│                     │   ○──○              │
+│                     │    ╲ ╱              │
+│                     │     ○               │
+└─────────────────────┴─────────────────────┘
+
+        ↓ open Read skin
+
+┌─────────────────────┬─────────────────────┐
+│                     │ ┌─────────────────┐ │
+│       CLAUDE        │ │  Mary Oliver    │ │  ← skin active
+│       (chat)        │ │  ═══════════    │ │
+│                     │ │  You do not     │ │
+│  "what does she     │ │  have to be     │ │
+│   mean by soft      │ │  good. You do   │ │
+│   animal?"          │ │  not have to... │ │
+└─────────────────────┴─┴─────────────────┴─┘
+
+        ↓ close skin
+
+┌─────────────────────┬─────────────────────┐
+│                     │                     │
+│       CLAUDE        │      TOPOLOGY       │  ← map updated!
+│       (chat)        │       (map)         │
+│                     │                     │
+│                     │   ○──○   ◌ wild     │
+│                     │    ╲ ╱   ◌ geese    │
+│                     │     ○──○ Mary Oliver│
+│                     │         ◌ attention │
+└─────────────────────┴─────────────────────┘
+
+
+# Uvicorn 
+
+the server that runs your FastAPI app.
+
+FastAPI is just Python code defining routes. It doesn't listen on a port by itself.
+
+Uvicorn:
+- Opens port 8000 (or whatever you specify)
+- Listens for HTTP requests
+- Passes them to FastAPI
+- Returns responses
+
+It's an ASGI server—the async successor to WSGI (which you'd see with Flask/Gunicorn).
+Browser request
+      ↓
+   Uvicorn (server, handles HTTP)
+      ↓
+   FastAPI (your code, handles routing/logic)
+      ↓
+   Response back up
+
+The --reload flag: watches your files, auto-restarts when you save. Dev mode only—don't use in production.
+Production alternative: You'd put Uvicorn behind nginx or run with Gunicorn managing multiple Uvicorn workers. But for local dev, uvicorn main:app --reload is the move.
+
+---
+
+# WSGI / ASGI
+
+WSGI = Web Server Gateway Interface
+ASGI = Asynchronous Server Gateway Interface
+They're just standards for how a Python web app talks to a server:
+WSGI (old, synchronous):
+  Request comes in → blocks until response ready → next request
+
+ASGI (modern, async):
+  Request comes in → can handle other requests while waiting → concurrent
+FastAPI uses ASGI (async). Django historically used WSGI but now supports ASGI too. Flask is WSGI.
+
+---
+
+# ORM = Object-Relational Mapping
+
+Instead of writing raw SQL:
+sqlSELECT * FROM users WHERE id = 5;
+You write Python:
+pythonuser = User.objects.get(id=5)  # Django ORM
+The ORM translates your Python objects ↔ database tables. Django's ORM is built in. For FastAPI/Flask, you'd add SQLAlchemy.
+In Connectome, you're writing raw SQL to SQLite:
+pythonconn.execute("SELECT * FROM nodes WHERE id = ?", (label,))
+With an ORM you'd have a Node class and do Node.get(id=label). More abstraction, less SQL, but same result.
+
+One-liner versions:
+
+WSGI/ASGI: How Python talks to web servers (sync vs async)
+ORM: Python objects instead of raw SQL
+
+
+
+Get a user by ID:
+python# Raw SQL (what you have in Connectome)
+conn.execute("SELECT * FROM users WHERE id = ?", (5,)).fetchone()
+
+# SQLAlchemy Core (query builder)
+select(users).where(users.c.id == 5)
+
+# SQLAlchemy ORM (what most people mean by "SQLAlchemy")
+session.query(User).filter(User.id == 5).first()
+
+# SQLAlchemy 2.0 style (newer)
+session.scalars(select(User).where(User.id == 5)).first()
+
+# Django ORM
+User.objects.get(id=5)
+csharp// EF Core (your familiar ground)
+context.Users.Where(u => u.Id == 5).FirstOrDefault();
+// or
+context.Users.Find(5);
+
+Insert a record:
+python# Raw SQL
+conn.execute("INSERT INTO users (name, email) VALUES (?, ?)", ("Nicole", "n@x.com"))
+
+# SQLAlchemy ORM
+user = User(name="Nicole", email="n@x.com")
+session.add(user)
+session.commit()
+
+# Django ORM
+User.objects.create(name="Nicole", email="n@x.com")
+# or
+user = User(name="Nicole", email="n@x.com")
+user.save()
+csharp// EF Core
+context.Users.Add(new User { Name = "Nicole", Email = "n@x.com" });
+context.SaveChanges();
+
+The mental mapping:
+EF CoreDjangoSQLAlchemyDbContextImplicit (model manager)SessionDbSet<User>User.objectssession.query(User).Where().filter().filter() / .where().FirstOrDefault().first() / .get().first().Add() + .SaveChanges().save() or .create().add() + .commit()Migrations via CLIpython manage.py migrateAlembic (separate tool)LINQDjango QuerySetSQLAlchemy Query
+
+Key differences:
+DjangoSQLAlchemyEF CoreBundled?Yes, with DjangoNo, standaloneYes, with .NETMigrationsBuilt inAlembic (add-on)Built inAsyncNew, partialFull supportFull supportQuery styleChained methodsChained or SQL-likeLINQLearning curve from EFLowLow—
+
+lolololololo
+TypeScript exists because backend devs said "I'm not writing a banking system in a language that lets me do '5' - 3 = 2 and '5' + 3 = '53'." Types make it grown-up enough for serious work.
+
+# pip freeze and pip-tools
+Good question! Actually pip list and pip freeze do NOT include standard library—those are built into Python, not installed.
+What you're seeing is transitive dependencies. You asked for fastapi, but fastapi needs starlette, which needs anyio, which needs... and so on.
+Your options:
+1. Full freeze (reproducible but noisy):
+bashpip freeze > requirements.txt
+```
+Shows everything. Guarantees exact reproduction. Standard for production.
+
+**2. Manual minimal file (human-readable):**
+Just list your direct deps in `requirements.txt`:
+```
+fastapi
+uvicorn[standard]
+anthropic
+python-dotenv
+pydantic
+Pip will grab their dependencies automatically. Less precise but cleaner.
+3. Best of both worlds—pip-tools:
+bashpip install pip-tools
+```
+
+Create `requirements.in` (your direct deps):
+```
+fastapi
+uvicorn[standard]
+anthropic
+python-dotenv
+pydantic
+Then:
+bashpip-compile requirements.in
+Generates requirements.txt with full pinned versions + comments showing why each package is there.
+
+For Connectome: manual minimal is fine. For Tomo-level production: pip-tools is the grown-up answer.
+
+
+# Product Name
+
+
+
+
+Level 1: Punchy Title + Subtitle
+Connectome — A curiosity navigation system
+
+Level 2: GitHub description (350 chars)
+This is where I need to balance soul + tech credibility. 
+
+Human-in-the-loop LLM orchestration with structured signal extraction and session persistence. Annotate confusion and curiosity—feedback shapes responses, topology accumulates over time. API-first design, no gamification. FastAPI + Claude + SQLite + D3. You wander. It maps.
+
+Level 3: README opening paragraph
+This can be longer, more detailed, show the architecture thinking. This is where the full vision can come through.
+
+Connectome treats curiosity and confusion as first-class signals. Instead of static Q&A, users annotate what felt unclear or interesting, rank intensity, and watch those signals shape the next response. Structured extraction pulls feedback into a persistent topic graph that accumulates across sessions—a navigable map of your own learning trajectory.
+
+Built as an API-first, human-in-the-loop LLM orchestration layer. Core patterns: feedback-driven personalization, session persistence, EWA-based relevance decay, and force-directed visualization. Designed to explore how memory, topology, and feedback can support open-ended learning without badges, streaks, or dark patterns.
+
+Stack: FastAPI, Claude API, SQLite, D3.
+
+You wander. It maps. Side effects may include genuine curiosity.
+
+
+
+
+product thinking + backend rigor + LLM literacy without sounding like a research paper or a hype deck
+progression: vision → transferable engineering → user features → implementation details
+
+
+
+# FastAPI inherits (depends on) Pydantic
+- Pydantic (2017) BaseModel gives you three things for free:
+1. Validation — If the frontend sends {"level": "banana"}, Pydantic rejects it before your code ever sees it. You don't write if not isinstance(level, int) anywhere.
+2. Serialization — .dict() and .json() methods, automatic conversion to/from JSON in FastAPI routes.
+3. Documentation — FastAPI reads these classes and auto-generates OpenAPI/Swagger docs. Your FE person can hit /docs and see exactly what shape the request needs to be.
+
+# Swagger & OpenAPI
+Swagger (2011) isn't a package. OpenAPI isn't a package. They're a specification.
+
+a way to describe REST APIs in a machine-readable format. The idea: write a JSON/YAML file that says "this endpoint takes these parameters and returns this shape," and tools can auto-generate documentation, client libraries, even mock servers.
+
+ in C#," you're probably using Swashbuckle or NSwag — libraries that:
+
+Read your C# controllers and models
+Generate an OpenAPI spec (a JSON file describing your API)
+Serve Swagger UI (the pretty interactive docs page)
+
+Your Pydantic models (ChatRequest, ChatResponse)
+         ↓
+FastAPI reads the type hints
+         ↓
+Generates OpenAPI spec (JSON at /openapi.json)
+         ↓
+Serves Swagger UI (at /docs)
+
+Go try it right now: With your backend running, hit http://localhost:8000/docs. You'll see interactive documentation for /chat, /topology, /health — auto-generated from your code. You can even test the endpoints from the browser.
+There's also http://localhost:8000/redoc — same OpenAPI spec, different UI skin (ReDoc instead of Swagger UI).
+
+fukin no way
+
+
+
+# Myst Soundscape
+
+The actual Myst sounds: Copyrighted by Cyan, Inc. Not available.
+But the aesthetic you want is totally achievable:
+SourceLicenseCostVibeFreesound.orgCreative Commons (varies)FreeSteampunk, mechanical, crank sounds, "mechanism stuck"ZapSplatRoyalty-freeFree"Ancient game sound, steampunk gear mechanism or lever" — literally what you wantSonniss "Steampunk Gadgets"Royalty-free~$30"Buttons, Clicks & Switches", "Gear Wheels & Rotation", "locking mechanism of a puzzle box"
+
+The connection you noticed:
+Myst and Zork are both exploration as reward. No XP bar. No loot drops. Just: "I wonder what this lever does." That's exactly what Connectome is — the topology map is your reward for being curious, not a gamified progress meter.
+The sound design reinforces that. A satisfying clunk when you save a session. A soft mechanical whir when the topology animates. It's feedback that says "something happened" without saying "you leveled up!"
+
+# Django = Django Reinhardt
+Belgian-Romani jazz guitarist from the 1930s-40s. Considered one of the greatest ever. The framework creators were journalists in Kansas who loved jazz. Same energy as naming things after jazz clubs (Flask, etc.) or Monty Python. It's a vibe, not an acronym.
+
+Yes, Django's "View" is the Controller. Everyone finds this annoying.
+In your Connectome terms:
+models.py    → defines Node, Edge, Visit (your SQLite tables)
+views.py     → your route handlers (chat, topology, health)
+templates/   → your index.html, topology.html
+urls.py      → the @app.get("/path") decorators, extracted to a file
+
+MVC → Django mapping:
+Django says "MTV" (Model-Template-View) but it's the same idea, just renamed confusingly:
+MVCDjangoJobModelModelData, ORM, business logicViewTemplateWhat the user sees (HTML)ControllerViewHandles request, calls model, picks template
+
+The honest truth: Django's async is newer (2020+) and still a bit awkward. FastAPI was async-first from day one. If Tomo is doing heavy async work, they might have FastAPI for some services, Django for the main app. Hybrid stacks are common.

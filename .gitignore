@@ -1,3 +1,6 @@
+# For me, the Dev
+/backend/connectome_firstcache.db
+
 # Environment
 .env
 *.env
@@ -30,7 +33,3 @@ Thumbs.db
 
 # Logs
 *.log
-
-# Notes
-notes/
-DEVLOG.txt

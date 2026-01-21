@@ -6,8 +6,10 @@ dependencies:
   - python=3.11
   - pip
   - pip:
-    - fastapi
-    - uvicorn[standard]
-    - anthropic
-    - python-dotenv
-    - pydantic
+    - fastapi==0.128.0
+    - uvicorn[standard]==0.40.0
+    - anthropic==0.76.0
+    - python-dotenv==1.2.1
+    - pydantic==2.12.5
+    - sqlmodel==0.0.31
+    - coolname==2.2.0

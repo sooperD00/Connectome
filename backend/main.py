@@ -53,10 +53,13 @@ async def health():
 
 # --- Static files ---
 
+@app.get("/styles.css")
+async def styles():
+    return FileResponse("../frontend/styles.css", media_type="text/css")
+
 @app.get("/")
 async def root():
     return FileResponse("../frontend/index.html")
-
 
 @app.get("/topology.html")
 async def topology_page():

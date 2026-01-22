@@ -1,7 +1,7 @@
 # For me, the Dev
 /notes/
 
-# Environment
+# Environment - DON'T EXPOSE YOUR ANTHROPIC KEY
 .env
 *.env
 

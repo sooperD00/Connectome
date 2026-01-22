@@ -1,0 +1,183 @@
+/* 
+ * Connectome shared styles
+ * Used by: index.html, topology.html
+ */
+
+/* ===========================================
+   CSS Variables
+   =========================================== */
+
+:root {
+    --bg: #1a1a1a;
+    --surface: #2a2a2a;
+    --surface-light: #3a3a3a;
+    --neutral: #888;
+    --outline: #555;
+    --text: #e0e0e0;
+    --text-dim: #888;
+    --pink: #ff6b9d;
+    --pink-bg: rgba(255, 107, 157, 0.2);
+    --green: #4ade80;
+    --green-bg: rgba(74, 222, 128, 0.2);
+    --blue: #60a5fa;
+    --blue-bg: rgba(96, 165, 250, 0.2);
+    --border: #444;
+}
+
+/* ===========================================
+   Reset & Base
+   =========================================== */
+
+* {
+    box-sizing: border-box;  /* width means total width */
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+}
+
+/* ===========================================
+   Header & Navigation
+   =========================================== */
+
+header {
+    padding: 1rem;
+    border-bottom: 1px solid var(--surface);
+}
+
+header h1 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+header nav {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 0.5rem;  /* space below the whole nav - TODO: see if you should delete, especially for the big map */
+}
+
+header nav a {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 0.9rem;
+
+}
+
+header nav a:hover {
+    color: var(--text);
+}
+
+header nav a.active {
+    color: var(--green);
+}
+
+/* ===========================================
+   Buttons
+   =========================================== */
+
+.btn-save {
+    background: var(--green);
+    color: var(--bg);
+    font-weight: 600;
+}
+
+.btn-save:hover {
+    opacity: 0.9;
+}
+
+.btn-save:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-cancel {
+    background: var(--bg);
+    color: var(--text);
+}
+
+.btn-new {
+    background: var(--surface-light);
+    color: var(--text);
+}
+
+.btn-load {
+    background: var(--blue-bg);
+    color: var(--blue);
+    border: 1px solid var(--blue);
+}
+
+/* ===========================================
+   Modal (e.g. Annotation modal)
+   =========================================== */
+
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.modal {
+    background: var(--surface);
+    padding: 1.5rem;
+    border-radius: 12px;
+    max-width: 400px;
+    width: 90%;
+}
+
+.modal h3 {
+    margin: 0 0 1rem 0;
+    font-size: 1.1rem;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.modal-actions button {
+    flex: 1;
+    padding: 0.75rem;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+/* ===========================================
+   Toast notifications (e.g. errors)
+   =========================================== */
+
+.toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--pink);
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    z-index: 200;
+    display: none;
+}
+
+.toast.visible {
+    display: block;
+}

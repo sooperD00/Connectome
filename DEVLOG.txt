@@ -34,34 +34,65 @@ Free tier gives you $5/month of usage. Plenty for demos.
 
 # Go break it
 
-## Connectome Next Session Checklist 1/22/2026
+# Connectome Next Session Checklist 1/?/2026
+## Smells
+- [ ] topology.html d3 library sourcing dynamically: <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script> 
+1. Download D3:
+Go to: https://d3js.org/d3.v7.min.js
+Save it as frontend/d3.min.js (right-click → Save As, or curl/wget)
+2. Update topology.html:
+Find:
+html<script src="https://d3js.org/d3.v7.min.js"></script>
+Change to:
+html<script src="d3.min.js"></script>
+```
+**3. Update main.py to serve it:**
+It should already work since we serve static files from frontend, but verify you have a route or static file handler that covers `.js` files.
+- [ ] Audit other external dependencies (fonts? icons?)
+- [ ] Namespace generic CSS classes (e.g., `.container` → `.conn-container`) to avoid future framework collisions
+- [ ] Audit for other generic class names: `.modal`, `.toast`, `.btn-*`
+- [ ] topology.html Refresh button style and location - use shared button styles (pink or something) and put it *inside* the graph window if possible, like the legend
+- [ ] shall I put on my "smell" list to DRY for the like... top of the HTML doc? to make a shared file for that so the title and nav menu always look the same?
+- [ ] BE/main.py: @app.on_event("startup") doesn't like on_event (depricated?)
 
-### Quick fixes (< 15 min each)
-- [x] Change "Pending annotations" → "Annotations"
-- [x] Allow send with only annotations (no text required)
-- [x] Remove auto-refresh from topology.html (or make it optional)
-	- [x] remove auto-refresh
-	- [x] add a "refresh" button instead... currently link at top, not beautiful
-- [ ] CSS → separate `styles.css` file
 
-### Medium features (30-60 min)
+## Medium features (30-60 min)
+- [ ] click on a node and generate new session (remember to ask about save first tho)
 - [ ] Timer prompt: "Save your session?" after 5 min of activity
 - [ ] Session topology preview on chat page (toggle-able)
 - [ ] Pin topic UI (backend exists, needs button on topology nodes)
 - [ ] Delete node UI (backend exists, needs button on topology nodes)
 
-### Bigger features (1+ hour)
+
+## Bigger features (1+ hour)
 - [ ] Per-turn annotation boxes (attached to each message)
 - [ ] Sticky notes skin/pinboard
 - [ ] Prompt tuning for open-world vs closed-world seeds
 - [ ] Profile management UI (group sessions, claim with account)
 
-### Someday/maybe
+## Someday/maybe
 - [ ] Sound design (Myst/Zork lever clicks)
 - [ ] Hop distance slider for adjacent topics
 - [ ] Comparison to education standards
 - [ ] Image upload as seed ("look mom" feature)
 
+
+
+
+
+---
+
+# Session Checklist 1/22/2026 3pm
+## Quick fixes (< 15 min each)
+- [x] Change "Pending annotations" → "Annotations"
+- [x] Allow send with only annotations (no text required)
+- [x] Remove auto-refresh from topology.html (or make it optional)
+	- [x] remove auto-refresh
+	- [x] add a "refresh" button instead... currently link at top, not beautiful
+- [x] CSS → separate `styles.css` file
+	- [x] styles.css with additional/specialized css still inside the html pages
+	- [x] update BE/main.py to serve styles.css (add a route)
+		- add near other static files
 
 # Local Storage and restoring state 1/20/2026
 1. localStorage layer (accumulate history + topology)
@@ -532,3 +563,174 @@ uvloop (Python wrapper around libuv)
   ↓
 uvicorn (ASGI server using uvloop)
 Sometimes names just... happen.
+
+
+# CSS :root
+:root variables: Used everywhere, defined once
+Not inheritance — in CSS the : means something different than C#. It introduces a "pseudo-class" (a special selector). :root just means "the top-level element" (basically <html>). (:hover is another one)
+We put variables there because CSS variables cascade downward — define once at the root, available everywhere below.
+On the palette:
+Yes, exactly right. --pink: #ff6b9d defines it, var(--pink) uses it. Change the definition once, updates everywhere. Same idea as constants in code.
+On combining body definitions:
+Yes. Both files had:
+cssbody {
+    font-family: ...
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    /* etc */
+}
+Slightly different in each. I unified them in styles.css. If one page needs something different, it can override in its own <style> block — CSS "cascades," meaning later definitions win.
+
+# CSS Reset (*)
+* = select every element on the page (universal selector)
+box-sizing: border-box = when you set width/height, include padding and border in that measurement
+Without it (the default content-box):
+width: 100px + padding: 10px + border: 2px = 124px total
+With border-box:
+width: 100px (padding and border fit inside) = 100px total
+It's a sanity reset. Almost every modern project uses it because the default math is confusing. When you say "this box is 100px wide," you want it to actually be 100px, not 124px.
+
+# CSS Body
+:root {
+    --bg: #1a1a1a;        /* defining a variable */
+}
+
+body {
+    background: var(--bg); /* using that variable */
+    margin: 0;             /* also setting a regular property */
+}
+
+# CSS selector syntax
+This is a fundamental CSS concept:
+
+.classname selects elements by their class attribute (class="classname")
+tagname selects elements by their HTML tag name
+
+In our HTML:
+
+<div class="container"> - we use .container because it's a class
+<header> - we use header because it's an HTML tag, not a class
+
+This is a great question to understand CSS selectors.
+. means "select by class attribute"
+No . means "select by HTML tag name"
+In your HTML:
+html<div class="container">   <!-- selected by .container -->
+<header>                   <!-- selected by header (it's a tag) -->
+If you had <div class="header">, you'd use .header.
+Since <header> is an actual HTML element (like <body>, <nav>, <div>), you select it directly without the dot.
+
+there's no HTML element called "container" and no built-in CSS class called ".container". It's just a very common convention that many frameworks use (Bootstrap, etc.).
+
+However, the user raises a valid concern - if they ever add a CSS framework like Bootstrap, there could be a collision since Bootstrap also uses ".container" as a class name.
+For a small project like this, it's fine. But it's a good instinct to question generic names.
+
+It's just a very common convention. Bootstrap uses .container, Tailwind uses it, everyone uses it. It's like naming a variable data or result — generic, but not reserved.
+The actual risk: If you later add a CSS framework (Bootstrap, etc.), their .container could clash with yours. Solutions:
+
+Namespace it: .connectome-container
+Or just don't add Bootstrap
+
+For a solo project with no frameworks, .container is fine. Your instinct to question it is right though — generic names in shared codebases cause collisions
+
+# HTML <a ... > tag
+a = anchor tag
+href (<a href=) is a property
+
+<a> = anchor
+It's called that because originally it "anchored" one part of a document to another — like internal page links (#section-name).
+Now it's just "the link tag":
+html<a href="https://google.com">external link</a>
+<a href="/about">internal link</a>
+<a href="#section">jump to section on same page</a>
+<a href="mailto:me@email.com">open email client</a>
+<a href="tel:555-1234">call on mobile</a>
+<a href="file.pdf" download>download a file</a>
+
+The href = "hypertext reference" (where it goes).
+It does a lot for one letter.
+
+what would you use "a" for if it *wasn't* for an href?
+Actually, you can use <a> without href:
+
+As a placeholder for a link that will be added dynamically via JavaScript
+As a named anchor target (old style, now we use id="" on any element)
+Sometimes people misuse it as a clickable thing that runs JavaScript (onclick) but this is bad practice - should use <button> instead
+
+The honest answer is: you generally shouldn't. If it's not a link, use <button> or another element. An <a> without href is semantically weird.
+
+Honestly? You probably shouldn't.
+Old HTML used <a name="section"> as a target to jump to. Now we just use id="" on any element.
+If it's clickable but not a link, use <button>. Using <a onclick="..."> without href is a code smell — it confuses screen readers and breaks keyboard navigation.
+Rule of thumb:
+
+Goes somewhere → <a href="...">
+Does something → <button>
+
+why did they stick with <a href> instead of chanign to <href> in newer standards?
+
+Backwards compatibility.
+Billions of pages use <a href>. If they changed it, the old web breaks. HTML/CSS/JS are obsessively backwards compatible — code from 1995 still runs in modern browsers.
+Also, <a> takes other attributes:
+html<a href="/file.pdf" download target="_blank" rel="noopener">
+So <a> is the element, href is just one of its properties. Same pattern as <img src="..."> — the tag and its attributes are separate concepts.
+
+ahh ok here's the answer. href is a property. you would "use a" for fthe other properties ;) not what I was originally thinking but... I kinda am remembering this
+The user is having an "aha" moment - realizing that <a> is the element/container, and href, download, target, rel are all just properties of that element. So you "use <a>" because it's the anchor element that can have multiple properties, not just href.
+They're learning and connecting the dots. I should affirm this realization without over-explaining.Exactly. <a> is the container, and you can hang multiple properties on it:
+html<a 
+    href="/file.pdf"      <!-- where -->
+    download              <!-- save it, don't navigate -->
+    target="_blank"       <!-- new tab -->
+    rel="noopener"        <!-- security -->
+>
+    Download PDF
+</a>
+Same element, different behaviors based on which properties you use. The tag name is the noun, properties are the adjectives.
+
+# "the nav" / <nav>
+
+So yes, <nav> contains the "Chat" and "Topology" links. It's not the whole header stripe - that's <header>. The nav is just the links portion inside the header.
+
+<header>
+    <h1>Connectome</h1>
+    <nav>   <----------just this section *inside* the header, hence `header nav{}`
+        <a href="/">Chat</a> <--------you just made some links but it could be anything
+        <a href="/topology.html">Topology</a>
+    </nav>
+</header>
+
+<nav> is just any navigation section - it could be:
+
+A horizontal link bar (what we have)
+A hamburger menu
+A sidebar menu
+A footer with links
+Breadcrumbs
+
+The hamburger icon (☰) is just one way to show navigation on mobile. The <nav> tag doesn't care about the visual style.
+Same thing, different presentation. <nav> is just "this is navigation" — doesn't specify how it looks.
+
+Desktop: often a horizontal bar of links (what you have)
+Mobile: often collapses into a hamburger ☰ that expands
+
+Both would use <nav> in the HTML. CSS decides whether it's a bar, a dropdown, a sidebar, whatever.
+
+what does a <nav> tag in html get you beyond just some other <div>?
+
+Semantics — it tells browsers and tools what this thing is, not just how it looks.
+BenefitWhy it mattersScreen readers"Navigation region" announced to blind users, they can skip to it or past itSEOSearch engines understand your page structureBrowser featuresReader mode, "find navigation" shortcutsCode readabilityYou see <nav> and know what it is vs. <div class="nav-thing">
+Functionally identical to <div>. Semantically meaningful.
+Same idea: <header>, <footer>, <main>, <article>, <section> — all just divs with meaning.
+
+# CSS selector syntax - descendant selector
+
+Yes. Space = "inside of" (descendant).
+cssheader nav { }      /* nav inside header */
+header a { }        /* a inside header */
+header nav a { }    /* a inside nav inside header */
+Other patterns you'll see:
+cssheader, nav { }     /* comma = both header AND nav (separate) */
+header > nav { }    /* > = direct child only, not nested deeper */
+header.big { }      /* no space = header WITH class "big" */

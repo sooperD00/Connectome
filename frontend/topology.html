@@ -37,20 +37,16 @@
             flex-direction: column;
         }
         
+        /* remember to match index.html on this - TODO: make a DRY approach later */
         header {
             padding: 1rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
             border-bottom: 1px solid var(--surface);
         }
-        
+
         header h1 {
-            margin: 0;
-            font-size: 1.25rem;
-            font-weight: 600;
+            margin: 0 0 0.5rem 0;
         }
-        
+
         header nav {
             display: flex;
             gap: 1rem;
@@ -159,6 +155,27 @@
             margin: 0 0 0.5rem 0;
             color: var(--text);
         }
+
+        /* refresh button */
+        .refresh-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            background: var(--surface);
+            border: 1px solid var(--text-dim);
+            border-radius: 6px;
+            color: var(--text-dim);
+            cursor: pointer;
+            font-size: 0.85rem;
+            z-index: 10;
+        }
+
+        .refresh-btn:hover {
+            background: var(--surface);
+            border-color: var(--text);
+            color: var(--text);
+        }
     </style>
 </head>
 <body>
@@ -166,11 +183,18 @@
         <header>
             <h1>Connectome</h1>
             <nav>
+                <!-- Chat -->
                 <a href="/">Chat</a>
+                <!-- Topology -->
                 <a href="/topology.html" class="active">Topology</a>
+                <!-- Refresh Link - try button instead
+                <button onclick="loadTopology().then(renderGraph)" style="margin-left: 1rem; padding: 0.25rem 0.75rem; background: var(--surface); border: 1px solid var(--text-dim); border-radius: 4px; color: var(--text-dim); cursor: pointer;">Refresh</button>
+                -->
             </nav>
         </header>
         <svg id="graph"></svg>
+        <!-- Refresh Button -->
+        <button class="refresh-btn" onclick="loadTopology().then(renderGraph)">↻ Refresh</button>
     </div>
     
     <div class="tooltip" id="tooltip"></div>

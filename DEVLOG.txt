@@ -22,7 +22,9 @@ Free tier gives you $5/month of usage. Plenty for demos.
 # start it up, furball
 - [ ] source venv/Scripts/activate # activate env
 - [ ] (venv) cd backend  # the backend serves the frontend
-- [ ] (venv) uvicorn main:app --reload
+- [ ] (venv) uvicorn main:app
+	- Flag = boolean, just present or not (--reload)
+	- Option = takes a value (--port 8000)
 - [ ] http://localhost:8000        # chat
 - [ ] http://localhost:8000/topology.html  # graph
 - [ ] http://localhost:8000/health.html  # observability stub
@@ -32,12 +34,14 @@ Free tier gives you $5/month of usage. Plenty for demos.
 
 # Go break it
 
-## Connectome Next Session Checklist 1/21/2026?
+## Connectome Next Session Checklist 1/22/2026
 
 ### Quick fixes (< 15 min each)
-- [ ] Change "Pending annotations" → "Annotations"
-- [ ] Allow send with only annotations (no text required)
-- [ ] Remove auto-refresh from topology.html (or make it optional)
+- [x] Change "Pending annotations" → "Annotations"
+- [x] Allow send with only annotations (no text required)
+- [x] Remove auto-refresh from topology.html (or make it optional)
+	- [x] remove auto-refresh
+	- [x] add a "refresh" button instead... currently link at top, not beautiful
 - [ ] CSS → separate `styles.css` file
 
 ### Medium features (30-60 min)
@@ -492,3 +496,39 @@ Django says "MTV" (Model-Template-View) but it's the same idea, just renamed con
 MVCDjangoJobModelModelData, ORM, business logicViewTemplateWhat the user sees (HTML)ControllerViewHandles request, calls model, picks template
 
 The honest truth: Django's async is newer (2020+) and still a bit awkward. FastAPI was async-first from day one. If Tomo is doing heavy async work, they might have FastAPI for some services, Django for the main app. Hybrid stacks are common.
+
+
+# uvicorn
+
+uvicorn is an ASGI server — it's the thing that actually listens for HTTP requests and passes them to your Python code. FastAPI is a framework that defines what to do with requests; uvicorn is the engine that receives them.
+main:app means:
+
+main = the file main.py (no extension)
+app = the variable inside that file (app = FastAPI(...))
+
+So uvicorn main:app = "run the app object from main.py"
+How it knows the folder: It doesn't, really. You cd backend first, then run uvicorn. It looks for main.py in your current directory. If you ran it from root, it would fail with "module not found."
+How it serves frontend: It doesn't automatically. Look at the bottom of your main.py:
+python@app.get("/")
+async def root():
+    return FileResponse("../frontend/index.html")
+
+@app.get("/topology.html")
+async def topology_page():
+    return FileResponse("../frontend/topology.html")
+Those routes manually serve the HTML files. FastAPI is acting as both API server AND static file server. In production you'd often have nginx serve static files instead, but for dev this works fine.
+Port 8000: That's uvicorn's default. You can change it with uvicorn main:app --port 3000 or whatever.
+
+Most people say "you-vee-corn" — rhymes with unicorn.
+It's a portmanteau: uvloop (a fast async library) + unicorn (from Gunicorn, "Green Unicorn", an older Python server).
+So it's kind of a "fast unicorn" pun.
+
+libuv — a C library for async I/O that was built for Node.js.
+What "uv" stands for in libuv? Unclear. Some say it was just arbitrary letters, some claim it's a joke acronym that never got a straight answer from the creators.
+So the lineage is:
+libuv (C library, powers Node.js)
+  ↓
+uvloop (Python wrapper around libuv)
+  ↓
+uvicorn (ASGI server using uvloop)
+Sometimes names just... happen.

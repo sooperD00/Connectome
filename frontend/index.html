@@ -555,7 +555,7 @@
         <div class="chat-container" id="chat"></div>
         
         <div class="annotations-pending" id="annotations-pending" style="display: none;">
-            <h4>Pending annotations</h4>
+            <h4>Annotations</h4>
             <div id="annotation-tags"></div>
         </div>
         
@@ -813,7 +813,10 @@
             const sendBtn = document.getElementById('send');
             const message = input.value.trim();
             
-            if (!message) return;
+            // Require either a message or annotations
+            // if (!message) return;  // message required
+            if (!message && state.pendingAnnotations.length === 0) return;  // message OR annotation
+            // message OR *new* annotations
             
             // Add to state and DOM
             state.history.push({ role: 'user', content: message });
